@@ -83,7 +83,7 @@ dt.sec{grid-column:1/3;color:var(--ink);font-weight:600;margin-top:10px;padding-
 .hint{position:fixed;z-index:1;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;display:none;--c:var(--sun)}
 .hint i{position:absolute;inset:7px;border-radius:50%;background:var(--c);box-shadow:0 0 14px 4px color-mix(in srgb,var(--c) 55%,transparent)}
 .hint b{position:absolute;left:50%;top:50%;width:0;height:0;border:5px solid transparent;border-left:7px solid var(--c);margin:-5px 0 0 9px;transform-origin:-9px 5px}
-#moonhint{--c:#c9d2e3}#moonhint i{inset:8px}
+#moonhint{--c:#c9d2e3;pointer-events:auto;cursor:pointer}#moonhint i{inset:8px}
 @media(max-width:640px){
  #panel{width:calc(100vw - 24px);top:auto;bottom:calc(var(--bh,190px) + 20px);max-height:calc(100vh - var(--bh,190px) - 100px)}
  #bar{gap:4px}#bar .sp{display:none}#iDate{flex:1;min-width:140px}
@@ -101,7 +101,7 @@ dt.sec{grid-column:1/3;color:var(--ink);font-weight:600;margin-top:10px;padding-
 <body>
 <canvas id="gl" tabindex="0"></canvas>
 <div id="sunhint" class="hint"><i></i><b></b></div>
-<div id="moonhint" class="hint"><i></i><b></b></div>
+<div id="moonhint" class="hint" title="Go to the Moon (Shift+M)"><i></i><b></b></div>
 
 <div id="tl">
   <button id="loc" class="g" aria-haspopup="dialog"><b id="locName">Lisbon</b><span id="locSub"></span></button>
@@ -109,7 +109,7 @@ dt.sec{grid-column:1/3;color:var(--ink);font-weight:600;margin-top:10px;padding-
     <button id="bLoc" title="Centre on location (C)" aria-label="Centre on location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
     <button id="bFol" title="Follow location as Earth turns (F)" aria-label="Follow location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></button>
     <button id="bSys" title="Show Sun and Earth's orbit (S)" aria-label="Show Sun and orbit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="10" ry="5.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="20.5" cy="9.3" r="1.6" fill="currentColor"/></svg></button>
-    <button id="bMoon" title="Go to the Moon (M)" aria-label="Go to the Moon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button>
+    <button id="bMoon" title="Show or hide the Moon (M)" aria-label="Show the Moon" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></button>
   </div>
 </div>
 
@@ -153,7 +153,7 @@ dt.sec{grid-column:1/3;color:var(--ink);font-weight:600;margin-top:10px;padding-
     <button id="bPin" class="btn" title="Pin this day to compare (P)">Pin day</button>
     <button id="bCalHelp" class="ib" aria-label="About the calendar" title="About the calendar">?</button>
   </div>
-  <div id="calHelp" hidden>Each column is a day of the year; height is local clock time. Colour shows the Sun's elevation: blue daylight, orange golden hour, purple twilight, dark night. White lines are sunrise and sunset, the dotted line solar noon. Amber dashes mark clock changes, ▾ solstices and equinoxes, ○ full moons and ● new moons. Click or drag to jump to any day and time.</div>
+  <div id="calHelp" hidden>Each column is a day of the year; height is local clock time. Colour shows the Sun's elevation: blue daylight, orange golden hour, purple twilight, dark night. White lines are sunrise and sunset, the dotted line solar noon. Amber dashes mark clock changes, ▾ solstices and equinoxes, ○ full moons and ● new moons (when the Moon is shown). Click or drag to jump to any day and time.</div>
   <canvas id="cal"></canvas>
 </footer>
 <div id="tip" class="g" hidden></div>
@@ -311,8 +311,8 @@ let saved={};try{saved=JSON.parse(localStorage.getItem('earthsun.v1'))||{}}catch
 const S={T:Date.now(),live:true,playing:true,speed:1,
   loc:saved.loc&&isFinite(saved.loc.lat)&&validTz(saved.loc.tz)?saved.loc:{...DEF},
   pins:Array.isArray(saved.pins)?saved.pins.filter(p=>/^\d{4}-\d\d-\d\d$/.test(p)).slice(0,8):[],
-  follow:saved.follow!==false};
-function save(){try{localStorage.setItem('earthsun.v1',JSON.stringify({loc:S.loc,pins:S.pins,follow:S.follow}))}catch{}}
+  follow:saved.follow!==false,showMoon:saved.showMoon===true};
+function save(){try{localStorage.setItem('earthsun.v1',JSON.stringify({loc:S.loc,pins:S.pins,follow:S.follow,showMoon:S.showMoon}))}catch{}}
 const PIN_COL=['#7fd8ff','#ff8fb3','#a8e36d','#c49bff','#ffd27a','#6fe3c4','#ff9f6b','#9fb2ff'];
 
 let cache=new Map(),mcache=new Map();
@@ -519,6 +519,7 @@ function goLocation(d){
   flyTo(()=>({T:new THREE.Vector3(),O:locWorld().multiplyScalar(D)}));
 }
 function goMoon(){
+  if(!S.showMoon)toggleMoon(true);
   S.follow=false;trackMoon=true;syncTools();save();
   flyTo(()=>{const m=moon.position.clone(),o=m.clone().normalize().negate().applyAxisAngle(Yax,.35).multiplyScalar(1.15);return{T:m,O:o}},2);
 }
@@ -544,7 +545,7 @@ controls.addEventListener('start',()=>{fly=null});
 /* ================= UI refs ================= */
 const ui={};['locName','locSub','pop','q','res','iLat','iLon','iTz','geoMsg','panel','phDot','phName','phNext','vEl','vAz','vAzL','rows','cmp','yLab','iDate','iTime','off','bNow','bPlay','iSpd','bPin','cal','tip','sky','sunhint','moonhint','bFol','bLoc','bSys','bigEx','bEx','calHelp'].forEach(k=>ui[k]=$(k));
 const ICON_PLAY='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',ICON_PAUSE='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>';
-function syncTools(){ui.bFol.classList.toggle('on',S.follow);$('bMoon').classList.toggle('on',trackMoon);ui.bPlay.innerHTML=S.playing?ICON_PAUSE:ICON_PLAY}
+function syncTools(){ui.bFol.classList.toggle('on',S.follow);$('bMoon').classList.toggle('on',S.showMoon);$('bMoon').setAttribute('aria-pressed',S.showMoon);ui.bPlay.innerHTML=S.playing?ICON_PAUSE:ICON_PLAY}
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 const fmtT=ms=>{if(ms==null)return'—';const L=local(ms,S.loc.tz);return pad(L.h)+':'+pad(L.mi)};
 const fmtDur=ms=>{const m=Math.round(ms/6e4);return`${Math.floor(m/60)}h ${pad(m%60)}m`};
@@ -624,7 +625,8 @@ $('ph').onclick=()=>ui.panel.classList.toggle('min');
 if(innerWidth<640)ui.panel.classList.add('min');
 ui.bLoc.onclick=()=>goLocation();
 ui.bFol.onclick=()=>{S.follow=!S.follow;if(S.follow)trackMoon=false;syncTools();save()};
-$('bMoon').onclick=goMoon;
+function toggleMoon(on=!S.showMoon){S.showMoon=on;if(!on)trackMoon=false;skyDay=null;rowSig='';save();syncTools();updateUI(true)}
+$('bMoon').onclick=()=>toggleMoon();ui.moonhint.onclick=()=>goMoon();
 ui.bSys.onclick=goSystem;
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){closePop();return}
@@ -633,7 +635,7 @@ addEventListener('keydown',e=>{
   if(k===' '){e.preventDefault();ui.bPlay.click()}
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const s=e.key==='ArrowLeft'?-1:1;
     if(e.shiftKey){const L=local(S.T,S.loc.tz);setT(toUtc(L.y,L.m,L.d+s,L.h,L.mi,S.loc.tz))}else setT(S.T+s*36e5)}
-  else if(k==='n')ui.bNow.click();else if(k==='f')ui.bFol.click();else if(k==='p')togglePin();else if(k==='c')goLocation();else if(k==='s')goSystem();else if(k==='m')goMoon();
+  else if(k==='n')ui.bNow.click();else if(k==='f')ui.bFol.click();else if(k==='p')togglePin();else if(k==='c')goLocation();else if(k==='s')goSystem();else if(k==='m')e.shiftKey?goMoon():toggleMoon();
 });
 
 /* ================= calendar ================= */
@@ -683,7 +685,7 @@ function drawCal(){
   Y.sea.forEach(s=>{const x=X(s.i);cx.fillStyle='#ffd27a';cx.beginPath();cx.moveTo(x,y0-1);cx.lineTo(x-3.5,y0-6);cx.lineTo(x+3.5,y0-6);cx.fill();
     if(pw>520){cx.fillStyle='#8d97ad';cx.textAlign='right';cx.fillText(s.k%2?'solstice':'equinox',x-5,y0-3)}});
   Y.dst.forEach(s=>{const x=X(s.i);cx.fillStyle='#ffc45e';cx.textAlign='left';cx.fillText(s.dir>0?'+1h':'−1h',x+4,y0-3)});
-  Y.mph.forEach(p=>{const x=X(p.i);cx.beginPath();cx.arc(x,y0+6,3,0,7);cx.lineWidth=1.2;
+  if(S.showMoon)Y.mph.forEach(p=>{const x=X(p.i);cx.beginPath();cx.arc(x,y0+6,3,0,7);cx.lineWidth=1.2;
     if(p.kind==='full'){cx.fillStyle='#eef2fb';cx.fill()}else{cx.fillStyle='#0b0f1e';cx.fill();cx.strokeStyle='#c9d2e3';cx.stroke()}});
 }
 let drag=false;
@@ -700,7 +702,7 @@ cal.addEventListener('pointerup',()=>{drag=false});
 cal.addEventListener('pointerleave',()=>{if(!drag)ui.tip.hidden=true});
 function showTip(e,p){
   const q=L0(p),di=p.Y.days[p.i],t=toUtc(q.y,q.m,q.d,p.h,p.mi,S.loc.tz),el=elev(t,S.loc.lat,S.loc.lon);
-  const ph=p.Y.mph.find(m=>m.i===p.i);
+  const ph=S.showMoon&&p.Y.mph.find(m=>m.i===p.i);
   ui.tip.textContent=`${fmtDay(q.y,q.m,q.d)} ${pad(p.h)}:${pad(p.mi)} · ${(el+refr(el)).toFixed(1)}° · ${di.sun.all?'sun up all day':di.sun.none?'sun down all day':`${fmtT(di.sun.a)}–${fmtT(di.sun.b)}, ${fmtDur(di.sun.dur)}`}${ph?` · ${ph.kind} moon ${fmtT(ph.t)}`:''}`;
   ui.tip.hidden=false;ui.tip.style.left=clamp(e.clientX,140,innerWidth-140)+'px';ui.tip.style.top=cal.getBoundingClientRect().top+'px';
 }
@@ -724,7 +726,7 @@ function drawSky(L,hz,ms){
   for(let k=skyPaths.length-1;k>=0;k--){const s=skyPaths[k];x.strokeStyle=s.c;x.lineWidth=s.w;x.globalAlpha=k?.8:1;x.beginPath();let on=false;
     s.p.forEach(([az,el])=>{if(el<0){on=false;return}const[px,py]=P(az,el);on?x.lineTo(px,py):x.moveTo(px,py);on=true});x.stroke()}
   x.globalAlpha=1;
-  {const mp=minfo(L.y,L.m,L.d).P;x.strokeStyle='rgba(201,210,227,.75)';x.lineWidth=1.2;x.setLineDash([3,3]);x.beginPath();let on=false;
+  if(S.showMoon){const mp=minfo(L.y,L.m,L.d).P;x.strokeStyle='rgba(201,210,227,.75)';x.lineWidth=1.2;x.setLineDash([3,3]);x.beginPath();let on=false;
    mp.forEach(([az,el])=>{if(el<0){on=false;return}const[px,py]=P(az,el);on?x.lineTo(px,py):x.moveTo(px,py);on=true});x.stroke();x.setLineDash([]);
    const me=ms.el+refr(ms.el),[mx,my]=P(ms.az,Math.max(me,0));x.fillStyle=me>0?'#dfe6f3':'rgba(0,0,0,0)';x.strokeStyle='#c9d2e3';x.lineWidth=1.2;x.beginPath();x.arc(mx,my,me>0?4:3.5,0,7);x.fill();x.stroke()}
   const el=hz.el+refr(hz.el),[sx,sy]=P(hz.az,Math.max(el,0));
@@ -819,14 +821,14 @@ function updateUI(force){
     ['ast','Astronomical',span(today.ast)],
     ['au','Earth–Sun',`${s.R.toFixed(5)} AU${dim('· '+(s.R*149.5979).toFixed(2)+' M km')}`],
     ['diam','Sun diameter',(31.988/s.R).toFixed(2)+'′'],
-    ['_m','Moon'],
+    ...(!S.showMoon?[]:[['_m','Moon'],
     ['mph','Phase',`${moonPhaseName(ms.elong)}${dim(Math.round(ms.k*100)+'%')}`],
     ['mpos','Position',`${mEl.toFixed(1)}° · ${ms.az.toFixed(0)}° ${DIRS[Math.round(ms.az/22.5)%16]}`],
     ['mrise','Moonrise · set',mt.always?'up all day':!mt.up.length&&!mt.dn.length?'down all day':`↑${mRise} · ↓${mSet}`],
     ['mlux','Moonlight',mEl>0?fmtLux(mlx):'below horizon'],
     ECL.fp>0.01&&['mecl','Lunar eclipse',ECL.fu>=.999?'total':ECL.fu>0?`partial · ${Math.round(ECL.fu*100)}% in umbra`:'penumbral'],
     ['mdist','Distance',`${Math.round(ms.dist).toLocaleString('en').replace(/,/g,' ')} km${dim((ms.dist/RE).toFixed(1)+' R⊕')}`],
-    ['mage','Age',`${(ms.elong/360*29.5306).toFixed(1)} days`],
+    ['mage','Age',`${(ms.elong/360*29.5306).toFixed(1)} days`]]),
   ].filter(Boolean);
   renderRows(rows);
   if(!ui.bigEx.hidden||S.exAll)renderBigEx();
@@ -907,8 +909,8 @@ function frame(now){
   ray.visible=cd0<400;
   earthDot.material.opacity=clamp((cd0-150)/600,0,1);
   orbit.material.opacity=clamp((cd0-40)/2000,0,1)*.3+.04;
-  mOrbit.material.opacity=clamp((cd0-3)/40,0,1)*.14+.03;
-  hint(ui.sunhint,sun.position);hint(ui.moonhint,moon.position);
+  mOrbit.material.opacity=clamp((cd0-3)/40,0,1)*.14+.03;moon.visible=mOrbit.visible=S.showMoon;
+  hint(ui.sunhint,sun.position);if(S.showMoon)hint(ui.moonhint,moon.position);else ui.moonhint.style.display='none';
   renderer.render(scene,camera);
   if(now-uiAt>(S.playing&&S.speed>=3600?60:150)){uiAt=now;updateUI()}
 }
